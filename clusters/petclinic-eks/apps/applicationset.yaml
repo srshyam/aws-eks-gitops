@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: petclinic
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/srshyam/aws-eks-gitops.git
+        revision: petclinic-eks-helm-autoscaling
+        files:
+          - path: environments/*/config.yaml
+  template:
+    metadata:
+      name: 'petclinic-{{ .env }}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      destination:
+        name: in-cluster
+        namespace: '{{ .namespace }}'
+      sources:
+        - repoURL: https://github.com/srshyam/aws-eks-gitops.git
+          targetRevision: petclinic-eks-helm-autoscaling
+          path: charts/petclinic
+          helm:
+            ignoreMissingValueFiles: true
+            parameters:
+              - name: global.environment
+                value: '{{ .env }}'
+            valueFiles:
+              - $values/environments/{{ .env }}/values-common.yaml
+              - $values/environments/{{ .env }}/values-rest.yaml
+              - $values/environments/{{ .env }}/values-angular.yaml
+        - repoURL: https://github.com/srshyam/aws-eks-gitops.git
+          targetRevision: petclinic-eks-helm-autoscaling
+          ref: values
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+  templatePatch: |
+    spec:
+      syncPolicy:
+        automated:
+          prune: {{ .prune }}
+          selfHeal: true

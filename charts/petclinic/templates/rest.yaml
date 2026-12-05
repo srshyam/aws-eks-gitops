@@ -44,9 +44,15 @@ spec:
         - name: MYSQL_URL
           value: "jdbc:mysql://petclinic-mysql:3306/{{ .Values.mysql.database }}?useUnicode=true"
         - name: MYSQL_USER
-          value: {{ .Values.mysql.user | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: petclinic-secret
+              key: MYSQL_USER
         - name: MYSQL_PASS
-          value: {{ .Values.mysql.password | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: petclinic-secret
+              key: MYSQL_PASSWORD
         readinessProbe:
           httpGet:
             path: /petclinic/actuator/health

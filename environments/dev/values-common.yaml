@@ -4,9 +4,6 @@ global:
 mysql:
   storage: 5Gi
   database: petclinic
-  user: petclinic
-  password: petclinicpassword
-  rootPassword: rootpassword
   resources:
     requests:
       cpu: 100m

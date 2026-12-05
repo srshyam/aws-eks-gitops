@@ -7,9 +7,6 @@ mysql:
   storage: 5Gi
   storageClassName: gp3
   database: petclinic
-  user: petclinic
-  password: petclinicpassword
-  rootPassword: rootpassword
   resources:
     requests:
       cpu: 100m
@@ -20,7 +17,7 @@ mysql:
 
 rest:
   image:
-    repository: 504483086241.dkr.ecr.us-east-1.amazonaws.com/petclinic-rest
+    repository: 063154399366.dkr.ecr.us-east-1.amazonaws.com/petclinic-rest
     tag: v1
   replicaCount: 1
   port: 9966
@@ -34,7 +31,7 @@ rest:
 
 angular:
   image:
-    repository: 504483086241.dkr.ecr.us-east-1.amazonaws.com/petclinic-angular
+    repository: 063154399366.dkr.ecr.us-east-1.amazonaws.com/petclinic-angular
     tag: v1
   replicaCount: 1
   port: 8080
