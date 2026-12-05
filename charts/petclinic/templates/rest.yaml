@@ -53,6 +53,18 @@ spec:
             secretKeyRef:
               name: petclinic-secret
               key: MYSQL_PASSWORD
+        - name: SPRING_DATASOURCE_URL
+          value: "jdbc:mysql://petclinic-mysql:3306/{{ .Values.mysql.database }}?useUnicode=true"
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: petclinic-secret
+              key: MYSQL_USER
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: petclinic-secret
+              key: MYSQL_PASSWORD
         readinessProbe:
           httpGet:
             path: /petclinic/actuator/health
