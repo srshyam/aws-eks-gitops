@@ -17,6 +17,8 @@ spec:
   template:
     metadata:
       name: 'petclinic-{{ .env }}'
+      annotations:
+        notifications.argoproj.io/subscribe.on-dev-healthy.github-dispatch: ""
       finalizers:
         - resources-finalizer.argocd.argoproj.io
     spec:

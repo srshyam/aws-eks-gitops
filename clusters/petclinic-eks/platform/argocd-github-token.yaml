@@ -1,0 +1,61 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: github-app-pem
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-secretsmanager
+  target:
+    name: github-app-pem
+    creationPolicy: Owner
+  data:
+    - secretKey: key
+      remoteRef:
+        key: petclinic/github-app-pem
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: GithubAccessToken
+metadata:
+  name: gitops-dispatch-token
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  appID: "5708292"
+  installID: "183767174"
+  repositories:
+    - "aws-eks-gitops"
+  permissions:
+    contents: write
+  auth:
+    privateKey:
+      secretRef:
+        name: github-app-pem
+        key: key
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-notifications-secret
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  refreshInterval: "30m0s"
+  target:
+    name: argocd-notifications-secret
+    creationPolicy: Owner
+    template:
+      data:
+        github-token: "{{ .token }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: GithubAccessToken
+          name: gitops-dispatch-token
