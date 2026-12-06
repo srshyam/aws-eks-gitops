@@ -47,7 +47,7 @@ spec:
           valueFrom:
             secretKeyRef:
               name: petclinic-secret
-              key: MYSQL_ROOT_PASSWORD
+              key: MYSQL_PASSWORD
         ports:
         - containerPort: {{ .Values.mysql.port }}
           name: mysql
