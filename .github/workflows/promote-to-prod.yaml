@@ -1,0 +1,93 @@
+name: Promote verified dev images to prod
+
+on:
+  repository_dispatch:
+    types: [dev-healthy]
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Verified dev commit SHA (blank = branch head)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-to-prod
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        service: [rest, angular]
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: srshyam
+          repositories: aws-eks-gitops
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ vars.GITOPS_BRANCH }}
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - id: tags
+        env:
+          SERVICE: ${{ matrix.service }}
+          GITOPS_BRANCH: ${{ vars.GITOPS_BRANCH }}
+          REVISION: ${{ github.event.client_payload.revision || inputs.revision }}
+        run: |
+          set -euo pipefail
+          REV="${REVISION:-$(git rev-parse HEAD)}"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "bad revision: $REV"; exit 1; }
+          git merge-base --is-ancestor "$REV" HEAD || { echo "$REV is not on $GITOPS_BRANCH"; exit 1; }
+
+          DEV_TAG=$(git show "$REV:environments/dev/values-${SERVICE}.yaml" | yq ".${SERVICE}.image.tag")
+          PROD_TAG=$(yq ".${SERVICE}.image.tag" "environments/prod/values-${SERVICE}.yaml")
+          [[ "$DEV_TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "unexpected dev tag: $DEV_TAG"; exit 1; }
+
+          {
+            echo "rev=$REV"
+            echo "dev_tag=$DEV_TAG"
+            echo "prod_tag=$PROD_TAG"
+            [ "$DEV_TAG" = "$PROD_TAG" ] && echo "changed=false" || echo "changed=true"
+          } >> "$GITHUB_OUTPUT"
+
+      - if: steps.tags.outputs.changed == 'true'
+        env:
+          SERVICE: ${{ matrix.service }}
+          DEV_TAG: ${{ steps.tags.outputs.dev_tag }}
+        run: |
+          F="environments/prod/values-${SERVICE}.yaml"
+          yq -i ".${SERVICE}.image.tag = strenv(DEV_TAG)" "$F"
+          test "$(yq ".${SERVICE}.image.tag" "$F")" = "$DEV_TAG"
+
+      - if: steps.tags.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          base: ${{ vars.GITOPS_BRANCH }}
+          branch: promote/prod-${{ matrix.service }}
+          add-paths: environments/prod/values-${{ matrix.service }}.yaml
+          commit-message: "prod: promote ${{ matrix.service }} to ${{ steps.tags.outputs.dev_tag }}"
+          title: "prod: promote ${{ matrix.service }} ${{ steps.tags.outputs.dev_tag }}"
+          labels: promotion,prod
+          delete-branch: true
+          body: |
+            Promotes **${{ matrix.service }}** to prod.
+
+            - Previous prod tag: `${{ steps.tags.outputs.prod_tag }}`
+            - New tag: `${{ steps.tags.outputs.dev_tag }}`
+            - Verified Healthy and Synced in dev at `${{ steps.tags.outputs.rev }}`
+
+            Merging this PR deploys it to prod through Argo CD. To roll back, revert this PR.
