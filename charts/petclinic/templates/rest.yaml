@@ -65,6 +65,8 @@ spec:
             secretKeyRef:
               name: petclinic-secret
               key: MYSQL_PASSWORD
+        - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+          value: "health,info,prometheus"
         readinessProbe:
           httpGet:
             path: /petclinic/actuator/health

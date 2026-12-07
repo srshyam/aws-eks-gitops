@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: petclinic-rest
+  labels:
+    app: petclinic-rest
+spec:
+  selector:
+    matchLabels:
+      app: petclinic-rest
+  endpoints:
+    - port: http
+      path: /petclinic/actuator/prometheus
+      interval: 30s
