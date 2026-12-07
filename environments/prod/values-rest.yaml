@@ -1,7 +1,7 @@
 rest:
   replicaCount: 2
   image:
-    tag: "026971a73dff167295b524214bd1a2f6fc1d1e57"
+    tag: "395155e35e446954a37fae5145f8f6ae2792d88f"
   resources:
     requests:
       cpu: 500m
