@@ -1,5 +1,5 @@
 rest:
-  replicaCount: 2
+  replicaCount: 1
   image:
     tag: "674ba06688087877dafe1bbdd4a9893cc4285451"
   resources:

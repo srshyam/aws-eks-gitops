@@ -1,5 +1,5 @@
 angular:
-  replicaCount: 2
+  replicaCount: 1
   image:
     tag: "3b9a73a39dedeea4e5bb4ef3d4ec032984e56568"
   resources:
