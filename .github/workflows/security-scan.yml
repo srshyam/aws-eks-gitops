@@ -33,5 +33,5 @@ jobs:
         environments/${{ matrix.env }}/values-rest.yaml
         environments/${{ matrix.env }}/values-angular.yaml
       helm-set: global.environment=${{ matrix.env }}
-      exit-code: "0"            # warn-only until the findings are triaged, then "1"
+      exit-code: "1"            # warn-only until the findings are triaged, then "1"
       category: trivy-helm-${{ matrix.env }}
