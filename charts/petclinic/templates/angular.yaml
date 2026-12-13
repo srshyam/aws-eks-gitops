@@ -27,6 +27,12 @@ spec:
       labels:
         app: petclinic-angular
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: angular
         image: "{{ .Values.angular.image.repository }}:{{ .Values.angular.image.tag }}"
@@ -34,5 +40,24 @@ spec:
         ports:
         - containerPort: {{ .Values.angular.port }}
           name: http
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: nginx-cache
+          mountPath: /var/cache/nginx
+        - name: nginx-run
+          mountPath: /var/run
+        - name: tmp
+          mountPath: /tmp
         resources:
           {{- toYaml .Values.angular.resources | nindent 10 }}
+      volumes:
+      - name: nginx-cache
+        emptyDir: {}
+      - name: nginx-run
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}

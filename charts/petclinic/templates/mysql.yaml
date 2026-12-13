@@ -27,22 +27,34 @@ spec:
       labels:
         app: petclinic-mysql
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: mysql
         image: {{ .Values.mysql.image }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         env:
         - name: MYSQL_ROOT_PASSWORD
           valueFrom:
             secretKeyRef:
               name: petclinic-secret
-              key: MYSQL_ROOT_PASSWORD        
+              key: MYSQL_ROOT_PASSWORD
         - name: MYSQL_DATABASE
           value: {{ .Values.mysql.database }}
         - name: MYSQL_USER
           valueFrom:
             secretKeyRef:
               name: petclinic-secret
-              key: MYSQL_USER   
+              key: MYSQL_USER
         - name: MYSQL_PASSWORD
           valueFrom:
             secretKeyRef:
@@ -55,8 +67,17 @@ spec:
         - name: mysql-data
           mountPath: /var/lib/mysql
           subPath: data
+        - name: mysql-run
+          mountPath: /var/run/mysqld
+        - name: tmp
+          mountPath: /tmp
         resources:
           {{- toYaml .Values.mysql.resources | nindent 10 }}
+      volumes:
+      - name: mysql-run
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
   volumeClaimTemplates:
   - metadata:
       name: mysql-data
