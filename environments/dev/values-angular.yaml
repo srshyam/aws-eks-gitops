@@ -1,7 +1,7 @@
 angular:
   replicaCount: 1
   image:
-    tag: 3b9a73a39dedeea4e5bb4ef3d4ec032984e56568
+    tag: a5696fdfd7319780c50922b9ab91b48229f68133
   resources:
     requests:
       cpu: 50m
