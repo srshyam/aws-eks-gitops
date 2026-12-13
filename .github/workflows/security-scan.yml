@@ -1,0 +1,37 @@
+name: security-scan
+on:
+  pull_request:
+    branches: [main, petclinic-eks-helm-autoscaling]
+  push:
+    branches: [main, petclinic-eks-helm-autoscaling]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gitleaks:
+    uses: srshyam/shared-workflows/.github/workflows/gitleaks.yml@v1
+    permissions:
+      contents: read
+      security-events: write
+
+  trivy-helm:
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prod]
+    uses: srshyam/shared-workflows/.github/workflows/trivy-config.yml@v1
+    permissions:
+      contents: read
+      security-events: write
+    with:
+      mode: helm
+      chart-path: charts/petclinic
+      release-name: petclinic
+      namespace: petclinic-${{ matrix.env }}
+      values-files: |
+        environments/${{ matrix.env }}/values-common.yaml
+        environments/${{ matrix.env }}/values-rest.yaml
+        environments/${{ matrix.env }}/values-angular.yaml
+      helm-set: global.environment=${{ matrix.env }}
+      exit-code: "0"            # warn-only until the findings are triaged, then "1"
+      category: trivy-helm-${{ matrix.env }}
